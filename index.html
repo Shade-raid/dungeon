@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DUNGEON.EXE — Prototype 0.9</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+:root{--bg:#090713;--panel:#171329;--line:#6b4d91;--green:#a8ff9a;--cyan:#7de8ff;--pink:#ff73dc;--gold:#ffd36e;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#21153a,#080610 70%);color:#e7ddff;font-family:'VT323',monospace;font-size:21px;min-height:100vh}
+main{max-width:1100px;margin:auto;padding:14px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--line);padding:3px 2px 8px;gap:10px;flex-wrap:wrap}
+h1{font-size:36px;letter-spacing:4px;color:var(--green);margin:0;text-shadow:3px 3px #5b267e;font-weight:normal}.sub{color:#bca9d8;font-size:17px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:14px;margin-top:12px}
+.screen,.sidebox,.modal{background:#100d1d;border:2px solid var(--line);box-shadow:0 0 0 3px #080610,0 0 24px #6a36a533}
+.screen{padding:10px;min-width:0}.screenhead{display:flex;justify-content:space-between;color:var(--green);font-size:18px;margin-bottom:8px;gap:8px}
+canvas{display:block;width:100%;aspect-ratio:4/3;background:#080713;image-rendering:pixelated;border:1px solid #4e3a70}
+.shake{animation:shake .22s}@keyframes shake{25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,1px)}}
+.bars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:9px}
+.bar{position:relative;background:#211a32;border:1px solid #49365f;height:28px;overflow:hidden}.bar i{position:absolute;left:0;top:0;bottom:0;transition:width .2s}.bar span{position:relative;display:block;text-align:center;font-size:19px;line-height:26px;text-shadow:1px 1px #000}
+.status{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}
+.stat{background:#211a32;border:1px solid #49365f;padding:3px 8px;color:var(--cyan);font-size:17px}.stat b{display:block;color:white;font-size:19px;font-weight:normal}#pstat{margin:4px 0 0;color:#ffb0a0;min-height:16px}
+.side{display:flex;flex-direction:column;gap:10px}.sidebox{padding:9px}.sidebox h3,.modal h3{margin:0 0 6px;color:var(--pink);font-size:21px;font-weight:normal;border-bottom:1px solid #49365f;padding-bottom:3px}
+#log{height:190px;overflow:auto;color:#c7b8df;font-size:18px;line-height:1.15}.logline{margin:0 0 5px}.bad{color:var(--red)}.good{color:var(--green)}.loot{color:var(--gold)}.magic{color:var(--cyan)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+button,input{font:inherit}button{cursor:pointer;color:var(--green);background:#211a32;border:1px solid #76549b;padding:6px 8px}button:hover{background:#392451;color:white}button:disabled{opacity:.35;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.actions button{flex:1;min-width:105px}.screen .actions{display:grid;grid-template-columns:repeat(4,1fr)}.screen .actions button{min-width:0;padding:6px 2px}@media(max-width:560px){.screen .actions{grid-template-columns:repeat(2,1fr)}}
+input{width:100%;background:#080610;color:var(--green);border:1px solid #76549b;padding:5px}
+.small{font-size:17px;color:#bca9d8;margin:6px 0 0}#inventory{color:var(--gold);font-size:18px;line-height:1.2}
+.overlay{position:fixed;inset:0;background:#05030bee;display:grid;place-items:center;padding:18px;z-index:5;overflow:auto}
+.modal{width:min(580px,100%);padding:22px}.modal h2{color:var(--green);font-size:34px;margin:0 0 5px;letter-spacing:3px;font-weight:normal}.modal p{color:#c9bbdf;line-height:1.25}
+.choices{display:grid;gap:7px;margin-top:10px}.choices button{text-align:left}.hidden{display:none}
+#battle button{text-align:left;padding-left:8px!important}#battle small{display:block;color:#bca9d8;font-size:15px;line-height:1}.screen .actions.hidden,p.hidden{display:none}
+.footer{color:#8c7aa9;font-size:16px;margin-top:10px;text-align:center}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.status{grid-template-columns:repeat(4,1fr)}#log{height:120px}main{padding:8px}}
+/* DOS skin */
+body{background:#000;color:#fff}h1{color:#ff5;text-shadow:3px 3px #a00}.sub{color:#5ff}
+.top{border-bottom:4px double #aaa}
+.screen,.sidebox,.modal{background:#00a;border:4px double #fff;box-shadow:6px 6px 0 #555}
+.sidebox h3,.modal h3{color:#ff5;border-bottom:1px solid #5ff}.modal h2{color:#ff5}.modal p,.small,#battle small{color:#aff}
+canvas{border:2px solid #aaa;background:#000}
+button{background:#aaa;color:#000;border:2px solid;border-color:#fff #555 #555 #fff}button:hover{background:#0aa;color:#fff}button:active{border-color:#555 #fff #fff #555}#battle small{color:#005}#battle button:hover small{color:#fff}
+.stat,.bar{background:#000;border:1px solid #5ff;color:#5ff}#log{background:#000;padding:5px;color:#aaa;border:1px solid #5ff}.screenhead{color:#ff5}#inventory{color:#ff5}input{background:#000;color:#5f5;border-color:#fff}
+.overlay{background:#000d}.footer{color:#aaa}
+body.crt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(transparent 0 2px,#0005 2px 3px),radial-gradient(ellipse,transparent 62%,#000a)}
+body.crt{text-shadow:0 0 3px #5ff6}body.crt button{text-shadow:none}
+#boot{position:fixed;inset:0;background:#000;z-index:10;padding:24px;color:#aaa;cursor:pointer}#boot pre{font:inherit;white-space:pre-wrap;margin:0}
+.sheet{display:grid;grid-template-columns:1fr auto;gap:5px;align-items:center}
+</style>
+</head>
+<body class="crt">
+<main>
+ <header class="top"><div><h1>DUNGEON.EXE</h1><div class="sub">MORPHIC SOFTWARE · VERSION 1.30 · 1994</div></div><div><span class="sub">BUILD 0.9 </span><button id="sound">SFX: ON</button> <button id="music">MUSIC: ON</button> <button id="gfx">GFX: EGA</button> <button id="crt">CRT: ON</button></div></header>
+ <div class="layout">
+  <section class="screen">
+   <div class="screenhead"><span id="floorLabel"></span><span id="seedLabel"></span><span id="themeLabel"></span></div>
+   <canvas id="view" width="320" height="240" aria-label="First-person dungeon view"></canvas>
+   <div class="bars">
+    <div class="bar"><i id="hpBar" style="background:#8d2f48"></i><span id="hp"></span></div>
+    <div class="bar"><i id="mpBar" style="background:#285b8f"></i><span id="mp"></span></div>
+    <div class="bar"><i id="xpBar" style="background:#6a4a1f"></i><span id="xp"></span></div>
+   </div>
+   <div class="status">
+    <div class="stat">LEVEL<b id="lvl"></b></div><div class="stat">ATK<b id="atk"></b></div><div class="stat">DEF<b id="def"></b></div><div class="stat">RES<b id="res"></b></div><div class="stat">SPD<b id="spd"></b></div><div class="stat">GOLD<b id="gold"></b></div><div class="stat">FOCUS<b id="focus"></b></div>
+   </div>
+   <p class="small" id="pstat">condition: fine</p>
+   <div class="actions" id="explore">
+    <button id="attack">ENGAGE [SPACE]</button><button id="interact">INTERACT [E]</button><button id="fire">FIREBOLT [F]</button><button id="mend">MEND [H]</button>
+    <button id="potion">POTION [P]</button><button id="ether">ETHER [O]</button><button id="elixir">ELIXIR [X]</button><button id="stone">STONE [K]</button>
+    <button id="restBtn">REST [R]</button><button id="mapBtn">MAP [M]</button><button id="waitBtn">WAIT [Q]</button><button id="stim">STIM [J]</button><button id="sheetBtn" style="grid-column:1/-1">CHARACTER [C]</button>
+   </div>
+   <div class="actions hidden" id="battle"></div>
+   <p class="small hidden" id="hint"></p>
+  </section>
+  <aside class="side">
+   <section class="sidebox"><h3>FIELD NOTES</h3><div id="log" aria-live="polite"></div></section>
+   <section class="sidebox"><h3>MOVEMENT</h3><div class="pad"><span></span><button data-act="forward">↑</button><span></span><button data-act="left">↶</button><button data-act="back">↓</button><button data-act="right">↷</button></div><p class="small">WASD / arrows move and turn<br>R rest · J stim · C character<br>Battle: 1-9 choose, ← → target,<br>Esc back · AIM parts: skulls daze,<br>arms maim, legs cripple</p></section>
+   <section class="sidebox"><h3>INVENTORY</h3><div id="inventory"></div></section>
+   <section class="sidebox"><h3>SEED CONTROL</h3><input id="seedInput" value="839204" maxlength="7" inputmode="numeric"><div class="actions"><button id="newSeed">NEW DUNGEON</button><button id="copySeed">COPY SEED</button></div><p class="small">Same seed + same build = same floor layout.</p></section>
+  </aside>
+ </div>
+ <div class="footer">Reach floor 10 and delete THE COMPILER. Mind the nags. Aim for the sword arm. Consider the UNKNOWN door.</div>
+</main>
+<div id="boot"><pre id="bootText"></pre></div>
+<div class="overlay" id="modal"><div class="modal" id="modalBody"></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
+const W=320,H=240,N=21,FINAL=10,SAVE='dungeonexe_save_v9',SCORES='dungeonexe_scores_v1',$=id=>document.getElementById(id);
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
+const themes=[
+ {name:'CATACOMBS',wall:'#d09858',dark:'#2a1400',floor:'#774411',accent:'#a8ff9a'},
+ {name:'INFERNAL',wall:'#ff5555',dark:'#330000',floor:'#882200',accent:'#ffd36e'},
+ {name:'CRYSTAL',wall:'#55ccff',dark:'#000055',floor:'#1111aa',accent:'#ff73dc'},
+ {name:'MACHINE',wall:'#66dd66',dark:'#002a00',floor:'#336611',accent:'#7de8ff'}
+];
+// Original 12x12 sprites. Letters: a body, b shade, e eye, w light
+const ART={
+ sysop:['....aaaa....','...aaaaaa...','..aawwwwaa..','..awewwewa..','..awwwwwwa..','...abbbba...','..aaabbaaa..','.aaaaaaaaaa.','.waaaaaaaaw.','..aaaaaaaa..','..aaaaaaaa..','.bbbbbbbbbb.'],
+ grub:['............','............','............','............','.....aaa....','...aaaaaaa..','..aeaaaaaaa.','..aaabaabaa.','.waaabaabaab','..wabbabbabb','...b.b..b.b.','............'],
+ boneguard:['....wwww....','...wwwwww...','...wewwew...','....wwww....','..a..ww..bb.','.aaawwwwwbbb','.a.w.ww.wbeb','.a...ww..bbb','.a..wwww..b.','....w..w....','...ww..ww...','..www..www..'],
+ watcher:['...a....a...','....a..a....','...aaaaaa...','..aawwwwaa..','.aawweewwaa.','.aawweewwaa.','..aawwwwaa..','...aaaaaa...','...b.bb.b...','..b..b..b...','..b.b....b..','............'],
+ scrapper:['............','...b....b...','...bbbbbb...','...bebbeb...','....bbbb....','..aaaaaaaa..','.a.aawwaa.a.','.w.aawwaa.a.','.w..aaaa..a.','....a..a....','...aa..aa...','............'],
+ maw:['..a......a..','..aaaaaaaa..','.aaeaaaaeaa.','aaaaaaaaaaaa','awbwbwbwbwba','abbbbbbbbbba','abbbbbbbbbba','awbwbwbwbwba','aaaaaaaaaaaa','.aaaaaaaaaa.','..aa....aa..','.aaa....aaa.'],
+ wraith:['....aaaa....','...aaaaaa...','..aabbbbaa..','..abebbeba..','..abbbbbba..','..aabbbbaa..','.waaaaaaaaw.','w.aaaaaaaa.w','..aaaaaaaa..','..a.aaa.aa..','....a.a..a..','......a.....'],
+ compiler:['wwwwwwwwwwww','waaaaaaaaaaw','wabbbbbbbbaw','wabeebbeebaw','wabeebbeebaw','wabbbbbbbbaw','wabwbwbwbbaw','wabbwbwbwbaw','waaaaaaaaaaw','wwwwwwwwwwww','..b.b..b.b..','.bb.b..b.bb.'],
+ chest:['............','............','............','............','..bbbbbbbb..','.baaaaaaaab.','.bbbbbbbbbb.','.baaawwaaab.','.baaawwaaab.','.baaaaaaaab.','.bbbbbbbbbb.','............'],
+ shrine:['.....ww.....','....wwww....','.....ww.....','............','....aaaa....','...aaeeaa...','....aaaa....','.....aa.....','.....aa.....','....aaaa....','..bbbbbbbb..','.bbbbbbbbbb.'],
+ stairs:['............','............','............','............','............','............','............','aaaaaaaaaaaa','.bbbbbbbbbb.','..aaaaaaaa..','...bbbbbb...','....aaaa....'],
+ unknown:['...aaaaaa...','..abbbbbba..','.abbwwwwbba.','.abwwbbwwba.','.abbbbbwwba.','.abbbbwwbba.','.abbbwwbbba.','.abbbwwbbba.','.abbbbbbbba.','.abbbwwbbba.','.abbbbbbbba.','.aaaaaaaaaa.'],
+ packet:['............','.....aa.....','....abba....','...abbbba...','..abwebbba..','.abbbebbbba.','awbbbbbbbbaw','.abbbbbbbba.','..abbbbbba..','...abbbba...','....abba....','.....aa.....'],
+ hex:['....bbbb....','...bbbbbb...','..bbbbbbbb..','..bebbbbeb..','..bbbbbbbb..','..babbbbab..','..bbbbbbbb..','.wbbbbbbbbw.','.wbbbbbbbbw.','..b.bb.bb.b.','..b.b..b.b..','............']
+};
+const TYPES={
+ grub:{name:'Grub',hp:9,atk:3,xp:5,gold:6,min:1,spd:3,col:{a:'#8fbf62',b:'#4e7040',e:'#ff4444',w:'#e8ffd0'}},
+ boneguard:{name:'Boneguard',hp:17,atk:5,def:2,xp:10,gold:12,min:2,spd:3,col:{a:'#8a6a42',b:'#77809a',e:'#ff5555',w:'#e7e0cf'}},
+ watcher:{name:'Watcher',hp:11,atk:3,xp:11,gold:10,min:2,spd:4,ranged:true,col:{a:'#a45bc4',b:'#6c3a8c',e:'#201030',w:'#f4eaff'}},
+ scrapper:{name:'Scrapper',hp:13,atk:4,xp:9,gold:20,min:3,spd:6,steal:true,col:{a:'#b57a3c',b:'#6f9a55',e:'#ffee55',w:'#cfd6df'}},
+ maw:{name:'Maw',hp:28,atk:8,xp:18,gold:18,min:4,spd:2,slow:true,col:{a:'#a93b52',b:'#2c0a18',e:'#ffee66',w:'#fff3dd'}},
+ wraith:{name:'Wraith',hp:16,atk:6,xp:17,gold:15,min:5,spd:5,poison:true,col:{a:'#58b9c4',b:'#142c44',e:'#ffffff',w:'#b9f6ff'}},
+ warden:{name:'Bone Warden',art:'boneguard',hp:55,atk:8,def:2,xp:60,gold:80,min:1,spd:4,boss:true,col:{a:'#d4a73c',b:'#9a3347',e:'#ffffff',w:'#fff0b8'}},
+ compiler:{name:'The Compiler',art:'compiler',hp:120,atk:12,def:3,xp:200,gold:300,min:1,spd:5,boss:true,ranged:true,poison:true,col:{a:'#52306e',b:'#0b0714',e:'#ff4466',w:'#a8ff9a'}},
+ packet:{name:'Packet',hp:10,atk:3,xp:8,gold:13,min:3,spd:9,fast:true,col:{a:'#3d78c8',b:'#8fc4ff',e:'#ffdd44',w:'#e8f4ff'}},
+ hex:{name:'Hex Ghost',hp:15,atk:4,xp:15,gold:14,min:4,spd:5,drain:true,col:{a:'#2ea88a',b:'#0e2b26',e:'#ff3333',w:'#c2ffe8'}},
+ spooler:{name:'Rogue Spooler',art:'maw',hp:38,atk:7,def:1,xp:40,gold:70,min:7,spd:4,ranged:true,col:{a:'#c46a1f',b:'#3a1c08',e:'#00ff88',w:'#ffd0a0'}}
+};
+const CLASSES={
+ warrior:{name:'WARRIOR',blurb:'Tough, heavy hitter. Shield skills.',hp:54,mp:8,base:4,def:1,int:2,vit:8,luk:3,spd:4,weapon:{name:'Rusty blade',atk:3},armor:{name:'Dented plate',def:0},story:'Fired from the modem farm for headbutting a 486. The sword came in the layoff box.',promo:{name:'WARBRINGER',hp:10,base:2,def:1,story:'The plate fuses to your skin. HR has been notified.'}},
+ mage:{name:'MAGE',blurb:'Frail. All four spells, deep MP.',hp:34,mp:26,base:2,def:0,int:9,vit:4,luk:4,spd:5,weapon:{name:'Dial-up staff',atk:2},armor:{name:'Static robe',def:0},story:'You read the source code once. It has not stopped commenting since.',promo:{name:'ARCHMAGE',mp:12,int:3,story:'You dream in hex now. Waking is the bug.'}},
+ rogue:{name:'ROGUE',blurb:'Lucky. Crits, poison blades, escapes.',hp:42,mp:12,base:3,def:0,int:4,vit:5,luk:9,spd:8,weapon:{name:'Cracked dagger',atk:3},armor:{name:'Black jacket',def:0},story:'You pirate everything. This one you registered. Nobody knows why.',promo:{name:'NIGHTBLADE',hp:6,mp:6,luk:2,base:1,story:'The jacket wears you now. Your lucky number is undefined.'}}};
+const RELICS={vamp:['Vampire Chip','heal 3 HP per kill'],floppy:['Golden Floppy','+40% gold from kills'],clock:['Overclock Coil','+25 focus when battle starts'],diode:['Ward Diode','immune to poison'],lens:['Debug Lens','+12% critical chance'],prism:['Prism Shard','spells hit 20% harder'],magnet:['Salvage Magnet','foes drop rations more often'],boots:['Riot Boots','traps barely hurt you'],quill:['Commuter Quill','bounties pay double']};
+const LORE=['"The Compiler writes these halls. Every floor is a draft it never deleted."','"I was a playtester. My name is in the credits under BUGS FOUND."','"Frost stops the Maw. Fire ends the Wraith. Shock ruins bones. Write it on your hand."','"When something CHARGES, guard. I learned that with my face."','"Below floor five the old Warden keeps a relic and a grudge."','"The UNKNOWN door is a coin flip with your name on both sides."','"Shareware ends at floor three. The nags do not. Ever."','"Hex Ghosts drink your mana. Kill them first or fight on empty."','"Elites wear the ring. Double pay, double teeth."','"Packets run fast. Frost slows what you cannot outrun."','"It knows your seed. It has always known your seed."','"One more floor. Spend the gold. You cannot spend it down there."','"Go for the sword arm. Dead men grip nothing."','"Brace the Maw. Ward the Watcher. The telegraph is free."','"Broken legs do not chase. Broken skulls do not think."'];
+const OBJCOL={sysop:{a:'#55aa55',b:'#225522',e:'#ffff55',w:'#ffddbb'},chest:{a:'#9a6232',b:'#4a2c1c',w:'#ffd36e'},shrine:{a:'#8b86a8',b:'#514b6b',e:'#7de8ff',w:'#c9fbff'},stairs:{a:'#ffd36e',b:'#6c4b28'},unknown:{a:'#ff73dc',b:'#240a32',w:'#ffd6f5'}};
+
+let S=null,rng=Math.random,showMap=false,flash=null,floaters=[],muted=false,audio=null,zbuf=new Array(W),inMenu=true;
+function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const rand=n=>Math.floor(rng()*n),roll=n=>Math.floor(Math.random()*n);
+function log(s,c=''){const d=document.createElement('div');d.className='logline '+c;d.textContent='> '+s;$('log').prepend(d);while($('log').children.length>40)$('log').lastChild.remove()}
+function beep(f,d=.08,type='square'){if(muted)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.05,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+
+/* ---------- generation ---------- */
+const cell=(x,y)=>S.map[y]?.[x]??1;
+const enemyAt=(x,y)=>S.enemies.find(e=>e.x===x&&e.y===y);
+const objAt=(x,y)=>S.objects.find(o=>o.x===x&&o.y===y);
+function bfs(sx,sy){const d=Array.from({length:N},()=>Array(N).fill(-1)),q=[[sx,sy]];d[sy][sx]=0;for(let i=0;i<q.length;i++){const[x,y]=q[i];for(const[dx,dy]of DIRS){const a=x+dx,b=y+dy;if(cell(a,b)===0&&d[b][a]<0){d[b][a]=d[y][x]+1;q.push([a,b])}}}return d}
+function makeFloor(){
+ rng=mulberry32((S.seed+S.floor*7919)>>>0);
+ S.map=Array.from({length:N},()=>Array(N).fill(1));
+ const rooms=[],carve=(x,y)=>S.map[y][x]=0;
+ for(let t=0;t<80&&rooms.length<9;t++){const w=3+rand(3),h=3+rand(3),x=1+rand(N-1-w),y=1+rand(N-1-h);
+  if(rooms.some(r=>x<=r.x+r.w&&x+w>=r.x&&y<=r.y+r.h&&y+h>=r.y))continue;
+  rooms.push({x,y,w,h,cx:x+(w>>1),cy:y+(h>>1)});for(let b=y;b<y+h;b++)for(let a=x;a<x+w;a++)carve(a,b)}
+ rooms.sort((a,b)=>a.cx-b.cx);
+ const link=(a,b)=>{let x=a.cx,y=a.cy;while(x!==b.cx){carve(x,y);x+=Math.sign(b.cx-x)}while(y!==b.cy){carve(x,y);y+=Math.sign(b.cy-y)}carve(x,y)};
+ for(let i=1;i<rooms.length;i++)link(rooms[i-1],rooms[i]);
+ for(let i=0;i+2<rooms.length;i+=3)link(rooms[i+2],rooms[i]);
+ S.px=rooms[0].cx;S.py=rooms[0].cy;
+ S.dir=[0,1,2,3].find(i=>cell(S.px+DIRS[i][0],S.py+DIRS[i][1])===0)??1;
+ const dist=bfs(S.px,S.py),open=[];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(dist[y][x]>0)open.push({x,y,d:dist[y][x]});
+ const far=open.reduce((a,b)=>b.d>a.d?b:a);
+ S.objects=[];S.enemies=[];
+ const take=min=>{const c=open.filter(p=>p.d>=min&&!objAt(p.x,p.y)&&!enemyAt(p.x,p.y));const l=c.length?c:open.filter(p=>!objAt(p.x,p.y)&&!enemyAt(p.x,p.y));return l[rand(l.length)]};
+ const put=(type,p)=>S.objects.push({type,x:p.x,y:p.y});
+ const boss=S.floor===5?'warden':S.floor===FINAL?'compiler':null;
+ if(S.floor<FINAL)put('stairs',far);
+ if(boss)spawn(boss,S.floor===FINAL?far:take(Math.floor(far.d*.7)));
+ if(S.floor<FINAL)put('unknown',take(5));
+ for(let i=0;i<3;i++)put('chest',take(3));
+ put('shrine',take(4));if(S.floor<FINAL){put('sysop',take(2));}S.quest=null;
+ S.traps=[];for(let i=0;i<Math.min(6,1+(S.floor>>1));i++){const p=take(4);S.traps.push(p.x+','+p.y)}
+ const pool=Object.keys(TYPES).filter(k=>!TYPES[k].boss&&TYPES[k].min<=S.floor);
+ for(let i=0;i<Math.min(11,4+(S.floor>>1)+(S.floor>2?1:0));i++)spawn(pool[rand(pool.length)],take(6));
+ S.theme=(rand(4)+S.shift)%4;S.seen={};reveal();
+ log('Floor '+S.floor+' assembled. '+S.enemies.length+' processes are hostile.','magic');
+ if(boss)log('Something large is running on this floor: '+TYPES[boss].name+'.','bad');
+}
+function spawn(kind,p){const t=TYPES[kind],scale=t.boss?1:1+(S.floor-1)*.13;let hp=Math.round(t.hp*scale),atk=t.atk+(t.boss?0:Math.floor((S.floor-1)*.6)),elite=false;
+ if(!t.boss&&S.floor>=2&&Math.random()<.08){elite=true;hp=Math.round(hp*1.7);atk+=2}
+ S.enemies.push({id:++S.uid,kind,x:p.x,y:p.y,hp,max:hp,atk,awake:false,tick:0,elite,parts:(PARTS[kind]||[]).map(([n,mult,hit,need,eff,cover])=>({n,mult,hit,need,eff,cover,dmg:0,gone:false}))})}
+function reveal(){for(let y=S.py-3;y<=S.py+3;y++)for(let x=S.px-3;x<=S.px+3;x++)S.seen[x+','+y]=1}
+
+/* ---------- battle system ---------- */
+const WEAK={grub:'fire',boneguard:'shock',watcher:'blade',scrapper:'shock',maw:'frost',wraith:'fire',warden:'fire',compiler:'shock',packet:'frost',hex:'shock',spooler:'fire'};
+const RESIST={boneguard:'blade',wraith:'blade',maw:'fire',watcher:'frost',hex:'blade',spooler:'shock'};
+/* body parts: [name, dmgMult, hitMod%, dmg needed to break, effect on break, DEF coverage] */
+const PARTS={
+ grub:[['BODY',1,8,9999,'',1],['HEAD',1.5,-12,22,'DAZE',.35],['TAIL',.7,-8,16,'CRIPPLE',.6]],
+ boneguard:[['BODY',1,8,9999,'',1],['SKULL',1.5,-15,26,'DAZE',.35],['SWORD ARM',.7,-6,18,'MAIM',.6],['SHIELD ARM',.8,-10,20,'EXPOSE',.5],['LEGS',.7,-12,18,'CRIPPLE',.6]],
+ watcher:[['BODY',1,8,9999,'',1],['EYE',1.3,-18,18,'BLIND',.3],['TENTACLES',.7,-6,16,'MAIM',.6]],
+ scrapper:[['BODY',1,8,9999,'',1],['HEAD',1.5,-12,20,'DAZE',.35],['ARMS',.7,-6,16,'MAIM',.6],['LEGS',.7,-12,16,'CRIPPLE',.6]],
+ maw:[['BODY',1,8,9999,'',1],['JAW',.9,-10,22,'MAIM',.6],['EYES',1.2,-20,18,'BLIND',.3]],
+ wraith:[['CORE',1.4,-10,20,'DAZE',.4],['SHROUD',.8,-6,18,'EXPOSE',.5]],
+ packet:[['HEADER',1.4,-8,16,'DAZE',.35],['PAYLOAD',1,-4,18,'EXPOSE',.5]],
+ hex:[['CORE',1.3,-10,18,'DAZE',.4],['HANDS',.7,-8,16,'MAIM',.6]],
+ warden:[['BODY',1,8,9999,'',1],['CROWN',1.5,-18,30,'DAZE',.3],['SWORD ARM',.8,-6,24,'MAIM',.6],['RIBCAGE',.9,-8,26,'EXPOSE',.5],['LEGS',.7,-10,20,'CRIPPLE',.6]],
+ compiler:[['CORE',1.3,-14,40,'DAZE',.3],['PATCH ARM',.8,-6,24,'NOPATCH',.5],['COOLING FAN',.9,-8,26,'EXPOSE',.5],['LEG ACTUATORS',.7,-12,22,'CRIPPLE',.6]],
+ spooler:[['BODY',1,8,9999,'',1],['SPOOL',.9,-8,22,'EXPOSE',.5],['FEED ARMS',.7,-6,18,'MAIM',.6]]};
+const EFFNOTE={DAZE:'daze: foe loses turns',MAIM:'maim: foe ATK down',NOPATCH:'foe cannot self-repair',CRIPPLE:'cripple: foe can barely chase',BLIND:'blind: foe misses more',EXPOSE:'armor breaks: +25% dmg'};
+const MISS=['You swing wide.','It slips your blade.','Air. Just air.'];
+const WINQ=['Victory!','The last one folds.','Process terminated.'];
+const SKILLS=[
+ {id:'power',c:'warrior',name:'Power Strike',lv:1,fp:30,note:'heavy single hit'},
+ {id:'bash',c:'warrior',name:'Shield Bash',lv:2,fp:35,note:'hit and stun'},
+ {id:'cleave',c:'warrior',name:'Cleave',lv:3,fp:50,note:'hits all foes'},
+ {id:'disarm',c:'warrior',name:'Disarming Blow',lv:4,fp:40,note:'hit, foe ATK -35%'},
+ {id:'burst',c:'mage',name:'Arcane Burst',lv:1,fp:35,note:'pure magic hit'},
+ {id:'siphon',c:'mage',name:'Mana Siphon',lv:3,fp:30,note:'hit, restore MP'},
+ {id:'acid',c:'mage',name:'Acid Burst',lv:3,fp:45,note:'hit, melts armor: +25% dmg'},
+ {id:'stab',c:'rogue',name:'Backstab',lv:1,fp:30,note:'huge if foe stunned'},
+ {id:'venom',c:'rogue',name:'Venom Blade',lv:2,fp:30,note:'hit and bleed'},
+ {id:'gouge',c:'rogue',name:'Eye Gouge',lv:3,fp:35,note:'hit + blind'},
+ {id:'smoke',c:'rogue',name:'Smoke Bomb',lv:3,fp:55,note:'stun all foes'},
+ {id:'segfault',c:'all',name:'SEGFAULT',lv:5,fp:100,note:'massive, ignores DEF'},
+ {id:'quake',c:'warrior',name:'Quake Stomp',lv:6,fp:70,note:'hits all foes, may stun'},
+ {id:'nova',c:'mage',name:'Nova Flare',lv:6,fp:75,note:'sears every foe'},
+ {id:'execute',c:'rogue',name:'Assassinate',lv:6,fp:70,note:'executes wounded foes'}];
+const SPELLS=[
+ {id:'fire',c:'mage rogue',name:'Firebolt',lv:1,mp:4,note:'fire + burn'},
+ {id:'mend',c:'warrior mage rogue',name:'Mend',lv:1,mp:5,note:'heal, cure poison'},
+ {id:'frost',c:'mage',name:'Frost Shard',lv:2,mp:5,note:'frost, may freeze'},
+ {id:'shock',c:'mage',name:'Chain Shock',lv:4,mp:8,note:'shocks all foes'}];
+const mySkills=()=>SKILLS.filter(k=>k.c==='all'||k.c===S.cls),mySpells=()=>SPELLS.filter(k=>k.c.includes(S.cls));
+const spell=id=>SPELLS.find(k=>k.id===id);
+const has=r=>S.relics.includes(r);
+function giveRelic(){const left=Object.keys(RELICS).filter(k=>!has(k));if(!left.length){S.gold+=80;log('Duplicate relic sold: 80 gold.','loot');return}const k=left[roll(left.length)];S.relics.push(k);log('RELIC: '+RELICS[k][0]+' ('+RELICS[k][1]+')!','magic');beep(900,.4,'triangle')}
+let menu='main',options=[];
+const foes=()=>S.battle?S.battle.ids.map(i=>S.enemies.find(e=>e.id===i)).filter(Boolean):[];
+const target=()=>foes().find(e=>e.id===S.battle.sel)||foes()[0];
+const gainFocus=n=>S.focus=Math.min(100,S.focus+n);
+function startBattle(first,ambush){if(S.battle||S.over)return;const d=bfs(S.px,S.py);
+ const group=[first,...S.enemies.filter(e=>e!==first&&!e.stun&&d[e.y][e.x]>0&&d[e.y][e.x]<=(e.awake?3:2))].slice(0,TYPES[first.kind].boss?1:3);
+ group.forEach(e=>{e.awake=true;e.stun=0;e.burn=0;e.charge=false;e.shield=false;e.daze=0;e.cripple=0;e.blind=0;plan(e,1)});
+ S.battle={ids:group.map(e=>e.id),sel:first.id,round:1};S.guarding=false;showMap=false;menu='main';if(has('clock'))gainFocus(25);
+ const dx=first.x-S.px,dy=first.y-S.py,i=DIRS.findIndex(([a,b])=>a===dx&&b===dy);if(i>=0)S.dir=i;
+ log('BATTLE! '+group.map(e=>TYPES[e.kind].name).join(', ')+'.','bad');const pt=(first.parts||[]).map(p=>p.n).join(', ');if(pt)log('Parts exposed: '+pt+'. AIM exploits them.','magic');beep(130,.3,'sawtooth');
+ if(ambush){log('You were ambushed! They move first.','bad');enemyPhase()}else{save();draw()}}
+function plan(e,round){const t=TYPES[e.kind],r=Math.random();
+ if(e.charge){e.intent='heavy';return}
+ if(e.kind==='compiler'&&!e.patched&&e.hp<e.max*.4){e.intent=e.noPatch?'heavy':'patch';return}
+ if(e.kind==='warden'&&round>1&&!S.shaken&&r<.12){e.intent='roar';return}
+ if(e.kind==='warden'&&r<.3&&round>1){e.intent='guard';return}
+ if(r<(t.boss?.28:.18))e.intent='charge';
+ else if(e.kind==='packet'&&r<.42)e.intent='feint';
+ else if(t.poison&&r<.45)e.intent='venom';
+ else if(t.drain&&r<.5)e.intent='drain';
+ else if(e.kind==='hex'&&S.mp>0&&!S.silence&&r<.66)e.intent='silence';
+ else if(t.steal&&r<.45&&S.gold>0)e.intent='steal';
+ else if(t.ranged&&r<.6)e.intent='beam';
+ else if((e.kind==='boneguard')&&r<.4)e.intent='guard';
+ else e.intent='strike'}
+const INTENT={strike:'ATTACK',heavy:'HEAVY BLOW!',charge:'CHARGING',guard:'DEFEND',venom:'VENOM',steal:'PILFER',beam:'BEAM',patch:'SELF-PATCH',drain:'MIND LEACH',feint:'FEINT',roar:'ROAR!',silence:'HEX'};
+function hurtEnemy(e,raw,label,el,cover=1,critBonus=0){const t=TYPES[e.kind];let d=raw,tag='';
+ if(el==='blade'||el==='pierce'||el==='aimed'){if(el==='blade')d-=(t.def||0)*cover;if(el==='aimed')d-=(t.def||0)*cover;if(e.shield)d*=.5}
+ if(e.expose)d*=1.25;
+ if(WEAK[e.kind]===el){d*=1.5;tag=' WEAK!';gainFocus(10)}else if(RESIST[e.kind]===el){d*=.6;tag=' resisted.'}
+ const crit=Math.random()<.03+lukTotal()*.012+(has('lens')?.12:0)+critBonus;if(crit)d*=1.7;d=Math.max(1,Math.round(d));
+ e.hp-=d;e.awake=true;floaters.push({text:d+(crit?'!':''),c:tag===' WEAK!'?'#ff73dc':'#ffd36e',x:e.id,t:performance.now()});
+ log(label+' '+(e.elite?'ELITE ':'')+t.name+': '+d+(crit?' CRIT':'')+tag);
+ if(e.hp<=0)kill(e);
+ return d}
+function kill(e){const t=TYPES[e.kind],g=Math.ceil(t.gold*(.6+Math.random()*.8)*(1+lukTotal()*.02)*(e.elite?2:1)*(has('floppy')?1.4:1));S.enemies.splice(S.enemies.indexOf(e),1);if(S.battle)S.battle.ids=S.battle.ids.filter(i=>i!==e.id);S.kills++;S.gold+=g;log((e.elite?'ELITE ':'')+t.name+' terminated. +'+(t.xp*(e.elite?2:1))+' XP, +'+g+' gold.','good');beep(220,.15,'sawtooth');
+ const r=Math.random();if(r<.15){S.potions++;log('It dropped a potion.','loot')}else if(r<.25){S.ethers++;log('It dropped an ether.','loot')}else if(r<.25+(has('magnet')?.12:.05)){S.rations++;log('It dropped a ration.','loot')}
+ if(e.elite&&Math.random()<.3)stash(rollGear(Math.random()<.5?'weapon':'armor',S.floor));
+ gainXP(t.xp*(e.elite?2:1));if(has('vamp'))S.hp=Math.min(S.maxhp,S.hp+3);S.book[e.kind]=(S.book[e.kind]||0)+1;
+ const q=S.quest;if(q&&!q.done&&++q.have>=q.need){q.done=true;log('Bounty complete! Return to the Sysop.','good')}
+ if(e.kind==='spooler'&&Math.random()<.55){log('The Spooler drops what it took.','loot');giveRelic()}
+ if(t.boss&&e.kind!=='compiler')giveRelic();
+ if(e.kind==='compiler')finish(true)}
+function gainXP(n){S.xp+=n;while(S.xp>=S.level*22){S.xp-=S.level*22;S.level++;S.maxhp+=5;S.maxmp+=2;if(S.level%2===0)S.base++;if(S.level%3===0)S.spd++;S.pts+=3;log('3 stat points to spend. Press C.','good');S.hp=Math.min(S.maxhp,S.hp+Math.ceil(S.maxhp*.5));S.mp=Math.min(S.maxmp,S.mp+6);log('LEVEL UP! You are level '+S.level+'.','good');[...mySkills(),...mySpells()].filter(a=>a.lv===S.level).forEach(a=>log('Learned '+a.name+'!','magic'));
+ if(S.level===6){const p=CLASSES[S.cls].promo;S.rank=p.name;S.maxhp+=p.hp||0;S.maxmp+=p.mp||0;S.base+=p.base||0;S.int+=p.int||0;S.defBase+=p.def||0;S.luk+=p.luk||0;S.hp=Math.min(S.maxhp,S.hp+(p.hp||0));S.mp=Math.min(S.maxmp,S.mp+(p.mp||0));log('PROMOTION! You are now a '+p.name+'.','magic');log(p.story,'loot');beep(980,.4,'triangle')}
+ beep(660,.25)}}
+const lukTotal=()=>S.luk+((S.weapon.mods||{}).luk||0)+((S.armor.mods||{}).luk||0);
+const spdTotal=()=>S.spd+((S.weapon.mods||{}).spd||0)+((S.armor.mods||{}).spd||0);
+const resTotal=()=>Math.floor((S.defBase+S.int)/2)+((S.armor.mods||{}).int||0);
+const attackPower=()=>S.base+S.weapon.atk+((S.weapon.mods||{}).atk||0)+(S.buffs.atk.t>0?S.buffs.atk.v:0);
+const defense=()=>S.defBase+S.armor.def+((S.armor.mods||{}).def||0)+(S.buffs.def.t>0?S.buffs.def.v:0);
+const spellPower=()=>Math.round((S.level+S.int+((S.weapon.mods||{}).int||0))*(has('prism')?1.2:1));
+const modsTxt=it=>Object.entries(it.mods||{}).map(([k,v])=>' +'+v+k.toUpperCase()).join('');
+const gearScore=it=>(it.atk||it.def||0)*2+Object.values(it.mods||{}).reduce((a,b)=>a+b,0);
+const GEAR_BASE={weapon:['Pipe wrench','Notched cleaver','Cursor spear','Zip gun','Static saber','Kernel axe','Null edge','Mainframe ripper'],armor:['Padded jacket','Kevlar vest','Firewall mail','Hardened shell','CRC casing','Bastion plate','Kernel plate','Checksum armor']};
+const AFFIX={weapon:[['Serrated',{atk:1}],['Wicked',{atk:1,luk:1}],['Overclocked',{int:1}],['Static',{atk:1}]],armor:[['Blessed',{def:1}],['Plated',{def:1}],['Hexed',{luk:1}],['Overclocked',{int:1}],['Feathered',{spd:1}]]};
+const SUFFIX=[['of the Fox',{luk:2}],['of the Owl',{int:2}],['of the Wall',{def:2}],['of the Blade',{atk:2}],['of the Hare',{spd:2}],['of the Codex',{int:1,luk:1}]];
+function rollGear(kind,floor){const tier=kind==='weapon'?floor+1+roll(3):1+(floor>>1)+roll(2);
+ let name=GEAR_BASE[kind][Math.min(7,tier-1)],mods={};
+ const merge=m=>{for(const k in m)mods[k]=(mods[k]||0)+m[k]};
+ if(Math.random()<.5){const[a,m]=AFFIX[kind][roll(AFFIX[kind].length)];name=a+' '+name;merge(m)}
+ if(Math.random()<.45){let[a,m]=SUFFIX[roll(SUFFIX.length)];if(a==='of the Blade'&&kind!=='weapon'){a='of the Wall';m={def:2}}if(a==='of the Wall'&&kind!=='armor'){a='of the Blade';m={atk:2}}name=name+' '+a;merge(m)}
+ const it={kind,name,mods};it[kind==='weapon'?'atk':'def']=tier;return it}
+function stash(it){const slot=it.kind,sc=gearScore(it);
+ if(sc<=gearScore(S[slot])){const g=sc*6;S.gold+=g;log(it.name+' appraised: worse than yours. Sold for '+g+' gold.','loot');return}
+ if(!S.bag[slot]){S.bag[slot]=it;log(it.name+' goes to your bag. Press C to equip.','loot')}
+ else if(sc>gearScore(S.bag[slot])){const g=gearScore(S.bag[slot])*6;S.gold+=g;S.bag[slot]=it;log('Bag upgrade: '+it.name+'. Old gear sold for '+g+' gold.','loot')}
+ else{const g=sc*6;S.gold+=g;log(it.name+' sold for '+g+' gold.','loot')}}
+function tickBuffs(){['atk','def'].forEach(k=>{const b=S.buffs[k];if(b.t>0&&--b.t===0){b.v=0;log('The '+k.toUpperCase()+' boost wears off.','magic')}});['shaken','silence','haste'].forEach(k=>{if(S[k]>0)S[k]--})}
+function endBattle(){S.battle=null;menu='main'}
+/* one full player turn: act, then foes respond */
+function turnDone(){if(S.over){draw();return}if(!foes().length){endBattle();log(WINQ[roll(3)],'good');beep(780,.3,'triangle');save();draw();return}
+ if(S.haste>0&&Math.random()<.4){log('HASTE: you move again before they blink!','magic');menu='main';save();draw();return}
+ menu='main';enemyPhase()}
+function enemyPhase(){
+ for(const e of foes()){if(S.over||S.hp<=0)break;const t=TYPES[e.kind];e.shield=false;
+  if(e.burn){e.burn--;const d=3+Math.floor(S.level/2);e.hp-=d;log(t.name+' suffers '+d+'.','magic');if(e.hp<=0){kill(e);continue}}
+  if(e.stun){e.stun--;log(t.name+' is stunned.','good');continue}
+  if(e.daze>0){e.daze--;if(Math.random()<.5){log(t.name+' is dazed and loses its turn.','good');continue}}
+  if(e.cripple>0){e.cripple--;if(Math.random()<.45){log(t.name+' stumbles on ruined legs.','good');continue}}
+  if(e.blind)e.blind--;
+  const i=e.intent;
+  if(i==='charge'){e.charge=true;log(t.name+' winds up a heavy blow. Brace!','bad')}
+  else if(i==='guard'){e.shield=true;log(t.name+' braces itself.')}
+  else if(i==='patch'){e.patched=true;const h=Math.round(e.max*.25);e.hp+=h;log(t.name+' patches itself: +'+h+' HP.','bad')}
+  else{enemyHit(e,i);if(i==='heavy')e.charge=false}}
+ if(S.poison&&S.hp>0&&!S.over){S.poison--;S.hp-=2;log('Poison: 2 damage.','bad')}
+ S.guarding=false;S.turns++;tickBuffs();
+ if(S.hp<=0&&!S.over){finish(false);draw();return}
+ if(S.battle&&!foes().length&&!S.over){endBattle();log(WINQ[roll(3)],'good')}
+ if(S.battle){S.battle.round++;foes().forEach(e=>plan(e,S.battle.round));if(!foes().some(e=>e.id===S.battle.sel))S.battle.sel=foes()[0].id}
+ save();draw()}
+function enemyHit(e,kind){const t=TYPES[e.kind];
+ if(kind==='roar'){S.shaken=2;log(t.name+' ROARS. Your hands shake. (aim -15%, 2 rounds)','bad');gainFocus(8);return}
+ if(kind==='silence'){S.silence=2;log(t.name+' traces a hex. Your spells are SILENCED (2 rounds).','bad');gainFocus(8);return}
+ const dodge=.07+spdTotal()*.005+(e.blind>0?.22:0);
+ if(kind!=='heavy'&&Math.random()<dodge){log(t.name+' lunges — you slip aside.','good');return}
+ if(kind==='drain'){const d2=Math.max(1,Math.round((3+Math.ceil(e.atk*.6)-resTotal())*(S.guarding?(S.guardMode==='ward'?.2:.5):1)));damage(d2);
+  if(S.guarding&&S.guardMode==='ward')S.mp=Math.min(S.maxmp,S.mp+3);
+  const mp=Math.min(S.mp,4+roll(3));S.mp-=mp;log(t.name+' leaches '+d2+' HP and '+mp+' MP.','bad');gainFocus(8);return}
+ let raw=e.atk+roll(3);if(kind==='heavy')raw=Math.round(raw*2.1);if(kind==='feint')raw=Math.max(1,Math.round(raw*.5));if(kind==='venom'||kind==='steal')raw=Math.round(raw*.7);
+ let d=Math.max(1,raw-(kind==='beam'?resTotal():defense()));if(S.guarding)d=Math.floor(d*(kind==='beam'?(S.guardMode==='ward'?.2:.55):(S.guardMode==='ward'?.6:.3)));
+ if(d>0)damage(d);gainFocus(8);log(t.name+' · '+INTENT[kind]+': '+d+' damage.','bad');
+ if(kind==='beam'&&S.guarding&&S.guardMode==='ward'){hurtEnemy(e,3+S.level+roll(3),'The ward throws it back at','shock');return}
+ if(!S.guarding&&(kind==='feint'||(kind==='heavy'&&Math.random()<.3))){S.shaken=2;log(kind==='feint'?'The feint breaks your rhythm. (aim -15%, 2 rounds)':'The blow rattles your guard. (aim -15%, 2 rounds)','bad')}
+ if(S.guarding&&kind==='heavy'&&S.hp>0){gainFocus(25);log('Perfect brace! You counter.','good');hurtEnemy(e,attackPower(),'Counter hits','pierce');return}
+ if(S.guarding)return;
+ if(kind==='venom'&&!has('diode')){S.poison=4;log('You are poisoned.','bad')}
+ if(kind==='steal'){const g=Math.min(S.gold,6+roll(12));S.gold-=g;log(t.name+' steals '+g+' gold.','bad')}}
+const inFight=()=>playing()&&S.battle;
+function strike(){if(!inFight())return;const e=target();if(!e)return;
+ if(Math.random()*100>95+Math.floor(lukTotal())-Math.floor((TYPES[e.kind].spd||4)*.5)-(S.shaken>0?15:0)){log(MISS[roll(3)]+'.','bad');gainFocus(8);turnDone();return}
+ beep(160);hurtEnemy(e,attackPower()+roll(4),'You strike','blade');gainFocus(15);turnDone()}
+function aimStrike(p){if(!inFight())return;const e=target();if(!e)return;
+ const acc=Math.max(25,Math.min(99,90+p.hit+Math.floor(lukTotal()*1.2)-(S.shaken>0?15:0)-Math.floor((TYPES[e.kind].spd||4)*.6)));
+ if(Math.random()*100>acc){log(MISS[roll(3)]+' Your ['+p.n+'] strike misses.','bad');gainFocus(6);turnDone();return}
+ beep(210,.12,'square');
+ const dealt=hurtEnemy(e,Math.round(attackPower()*p.mult)+roll(4),'Aimed ['+p.n+']','aimed',p.cover,p.eff==='DAZE'?.06:0);
+ p.dmg+=dealt;gainFocus(20);
+ if(p.need&&!p.gone&&p.dmg>=p.need){p.gone=true;partDown(e,p)}
+ turnDone()}
+function partDown(e,p){const t=TYPES[e.kind];beep(520,.2,'triangle');
+ if(p.eff==='DAZE'){e.daze=3;log(p.n+' caves in: '+t.name+' may lose turns.','good')}
+ else if(p.eff==='MAIM'){e.maim=true;e.atk=Math.max(1,Math.round(e.atk*.65));log(p.n+' ruined: its attacks weaken (ATK '+e.atk+').','good')}
+ else if(p.eff==='NOPATCH'){e.noPatch=true;log(p.n+' torn off: it cannot self-repair anymore.','good')}
+ else if(p.eff==='CRIPPLE'){e.cripple=3;log(p.n+' shattered: it can barely chase you.','good')}
+ else if(p.eff==='BLIND'){e.blind=3;log(t.name+' is blinded. Its swings go wide.','good')}
+ else if(p.eff==='EXPOSE'){e.expose=true;log('Armor cracks open: '+t.name+' takes +25% from everything.','good')}
+ else log(p.n+' is destroyed.','good')}
+function guard(mode){if(!inFight())return;S.guarding=true;S.guardMode=mode;
+ if(mode==='ward'){S.mp=Math.min(S.maxmp,S.mp+4);gainFocus(10);log('You ward yourself in static. Hexes and beams will fray against it.','good');beep(520,.12,'sine')}
+ else{gainFocus(14);log('You plant your feet and brace. Fists will break on you.','good');beep(180,.12,'square')}
+ turnDone()}
+function useSkill(k){if(!inFight()||S.level<k.lv||S.focus<k.fp)return;S.focus-=k.fp;const a=attackPower(),e=target();beep(300,.2,'sawtooth');
+ if(k.id==='power')hurtEnemy(e,a*2+roll(4),'Power Strike','blade');
+ if(k.id==='bash'){e.stun=TYPES[e.kind].boss&&Math.random()<.5?0:1;e.charge=false;hurtEnemy(e,a+2,'Shield Bash','blade')}
+ if(k.id==='cleave')foes().forEach(f=>hurtEnemy(f,a*1.35+roll(4),'Cleave','blade'));
+ if(k.id==='burst')hurtEnemy(e,12+spellPower()*2+roll(5),'Arcane Burst','pierce');
+ if(k.id==='siphon'){S.mp=Math.min(S.maxmp,S.mp+7);hurtEnemy(e,6+spellPower()+roll(4),'Mana Siphon','pierce')}
+ if(k.id==='stab')hurtEnemy(e,a*(e.stun?3.5:1.8)+roll(4),'Backstab','blade');
+ if(k.id==='venom'){e.burn=4;hurtEnemy(e,a+3,'Venom Blade','blade')}
+ if(k.id==='smoke'){foes().forEach(f=>{f.stun=TYPES[f.kind].boss&&Math.random()<.5?0:1;f.charge=false});log('Smoke fills the corridor.','magic')}
+ if(k.id==='segfault'){flash={c:'168,255,154',t:performance.now()};hurtEnemy(e,Math.max(a,spellPower())*4+10,'SEGFAULT','pierce')}
+ if(k.id==='quake')foes().forEach(f=>{hurtEnemy(f,a*1.4+roll(4),'Quake jolts','blade');if(!TYPES[f.kind].boss&&Math.random()<.4)f.stun=1});
+ if(k.id==='nova'){flash={c:'255,150,60',t:performance.now()};foes().forEach(f=>hurtEnemy(f,14+spellPower()*2+roll(6),'Nova sears','fire'))}
+ if(k.id==='execute'){if(!TYPES[e.kind].boss&&e.hp<e.max*.4)hurtEnemy(e,9999,'EXECUTED:','pierce');else hurtEnemy(e,a*2.5+roll(4),'Assassinate','blade')}
+ if(k.id==='disarm'){e.maim=true;e.atk=Math.max(1,Math.round(e.atk*.65));hurtEnemy(e,a+1,'Disarming Blow','blade')}
+ if(k.id==='acid'){e.expose=true;hurtEnemy(e,9+spellPower()+roll(4),'Acid melts','pierce')}
+ if(k.id==='gouge'){e.blind=3;hurtEnemy(e,a+2,'Eye Gouge','pierce')}
+ turnDone()}
+function useSpell(k){if(!playing()||S.level<k.lv)return;if(S.silence>0){log('Your voice is still hexed. Silence holds.','bad');return}if(S.mp<k.mp){log('Not enough MP.');return}
+ if(k.id==='mend'){if(S.hp>=S.maxhp&&!S.poison){log('Nothing to mend.');return}S.mp-=k.mp;const h=10+S.level*2+S.int;S.hp=Math.min(S.maxhp,S.hp+h);S.poison=0;log('Mend restores up to '+h+' HP.','magic');beep(520,.2,'sine');return S.battle?turnDone():endTurn()}
+ if(!S.battle)return;S.mp-=k.mp;const p=spellPower(),e=target();beep(420,.2,'sawtooth');
+ flash={c:{fire:'255,150,60',frost:'120,210,255',shock:'255,240,120'}[k.id],t:performance.now()};
+ if(k.id==='fire'){e.burn=3;hurtEnemy(e,7+p+roll(4),'Firebolt hits','fire')}
+ if(k.id==='frost'){if(Math.random()<(TYPES[e.kind].boss?.2:.5)){e.stun=1;e.charge=false}hurtEnemy(e,7+p+roll(4),'Frost Shard hits','frost')}
+ if(k.id==='shock')foes().forEach(f=>hurtEnemy(f,7+p+roll(4),'Shock arcs to','shock'));
+ turnDone()}
+function flee(){if(!inFight())return;if(foes().some(e=>TYPES[e.kind].boss)){log('There is no escaping this process.','bad');return}
+ if(Math.random()<.45+lukTotal()*.035){foes().forEach(e=>{e.stun=4;e.burn=0;e.charge=false});endBattle();
+  const d=bfs(S.px,S.py);const away=DIRS.map(([a,b])=>({x:S.px+a,y:S.py+b})).find(p=>!cell(p.x,p.y)&&!enemyAt(p.x,p.y));if(away){S.px=away.x;S.py=away.y;reveal()}
+  log('You escape!','good');save();draw()}else{log('You fail to escape!','bad');menu='main';enemyPhase()}}
+function usePotion(){if(!playing())return;if(!S.potions){log('No potions.');return}if(S.hp>=S.maxhp){log('Already at full health.');return}S.potions--;const h=Math.ceil(S.maxhp*.45);S.hp=Math.min(S.maxhp,S.hp+h);log('Potion restores up to '+h+' HP.','good');beep(440,.12,'sine');S.battle?turnDone():endTurn()}
+function useEther(){if(!playing())return;if(!S.ethers){log('No ethers.');return}if(S.mp>=S.maxmp){log('MP is already full.');return}S.ethers--;S.mp=Math.min(S.maxmp,S.mp+10);log('Ether restores 10 MP.','magic');S.battle?turnDone():endTurn()}
+function useElixir(){if(!playing())return;if(!S.elixirs){log('No elixirs. VENDOR.SYS sells them.');return}S.elixirs--;S.buffs.atk={v:3,t:10};log('ELIXIR. Your arms buzz. ATK +3 for 10 turns.','good');beep(620,.15,'square');S.battle?turnDone():endTurn()}
+function useStone(){if(!playing())return;if(!S.stones){log('No stoneskin. VENDOR.SYS sells it.');return}S.stones--;S.buffs.def={v:3,t:10};log('STONESKIN. Your skin goes matte gray. DEF +3 for 10 turns.','good');beep(220,.2,'square');S.battle?turnDone():endTurn()}
+function useStim(){if(!playing())return;if(!S.stims){log('No stim shots. VENDOR.SYS sells them.');return}S.stims--;S.haste=3;log('STIM. Your heart doubles its tempo. HASTE for 3 rounds.','good');beep(700,.15,'square');S.battle?turnDone():endTurn()}
+function rest(){if(!exploring())return;
+ if(S.hp>=S.maxhp&&S.mp>=S.maxmp){log('You feel fine. Save the rations.');return}
+ if(!S.rations){log('No rations. VENDOR.SYS sells them.');return}
+ S.rations--;const h=Math.ceil(S.maxhp*.4),m=Math.ceil(S.maxmp*.35);S.hp=Math.min(S.maxhp,S.hp+h);S.mp=Math.min(S.maxmp,S.mp+m);
+ log('You choke down a cold ration. +'+h+' HP, +'+m+' MP.','good');beep(300,.2,'sine');
+ if(S.poison){S.poison--;S.hp-=2;log('Poison: 2 damage. Resting while poisoned is bold.','bad')}
+ if(S.hp<=0){finish(false);draw();return}
+ const attacker=advanceEnemies();
+ if(attacker){log('Ambushed mid-sandwich!','bad');startBattle(attacker,true);return}
+ save();draw()}
+function go(m){menu=m;draw()}
+function cycle(v){const f=foes();if(!f.length)return;const i=f.indexOf(target());S.battle.sel=f[(i+v+f.length)%f.length].id;draw()}
+function battleMenu(){const on=!!(S.battle&&!S.over);$('explore').classList.toggle('hidden',on);$('battle').classList.toggle('hidden',!on);$('hint').classList.toggle('hidden',!on);
+ if(!on)return;const back=['Back','Esc',()=>go('main')];
+ if(menu==='skills')options=[...mySkills().map(k=>[k.name,S.level<k.lv?'unlocks at Lv '+k.lv:k.fp+' focus · '+k.note,()=>useSkill(k),S.level<k.lv||S.focus<k.fp]),back];
+ else if(menu==='magic')options=[...mySpells().map(k=>[k.name,S.level<k.lv?'unlocks at Lv '+k.lv:S.silence>0?'SILENCED — spells fail':k.mp+' MP · '+k.note,()=>useSpell(k),S.level<k.lv||S.mp<k.mp||S.silence>0]),back];
+ else if(menu==='items')options=[['Potion','×'+S.potions,usePotion,!S.potions],['Ether','×'+S.ethers,useEther,!S.ethers],['Elixir','ATK+3 · ×'+S.elixirs,useElixir,!S.elixirs],['Stoneskin','DEF+3 · ×'+S.stones,useStone,!S.stones],['Stim shot','HASTE 3 rounds · ×'+S.stims,useStim,!S.stims],back];
+ else if(menu==='guard')options=[['BRACE','fists -70% · counter a HEAVY BLOW',()=>guard('brace')],['WARD','hexes/beams -80% · reflect beams · +4 MP',()=>guard('ward')],back];
+ else if(menu==='aim'){const e=target(),parts=(e.parts||[]).filter(p=>!p.gone);
+  options=[...parts.map(p=>{const acc=Math.max(25,Math.min(99,90+p.hit+Math.floor(lukTotal()*1.2)-(S.shaken>0?15:0)-Math.floor((TYPES[e.kind].spd||4)*.6)));
+   return ['HIT '+p.n,acc+'% hit · x'+p.mult+' dmg · '+(p.eff?EFFNOTE[p.eff]:'no bonus'),()=>aimStrike(p)]}),back]}
+ else options=[['Strike','95% hit · +15 focus',strike],['Aim','target body parts',()=>go('aim')],['Skills','use focus',()=>go('skills')],['Magic','use MP',()=>go('magic')],['Guard','brace or ward',()=>go('guard')],['Items','potions, stims',()=>go('items')],['Flee',Math.min(95,45+lukTotal()*3.5|0)+'% chance',flee,foes().some(e=>TYPES[e.kind].boss)]];
+ const box=$('battle');box.textContent='';options.forEach(([n,note,fn,off],i)=>{const b=document.createElement('button');b.textContent=(n==='Back'?'':(i+1)+'. ')+n;const sm=document.createElement('small');sm.textContent=note;b.appendChild(sm);b.disabled=!!off;b.onclick=fn;box.appendChild(b)});
+ const e=target(),k=e.kind;const st=[e.daze?'DAZE':'',e.blind?'BLIND':'',e.maim?'MAIMED':'',e.expose?'EXPOSED':'',e.cripple?'CRIPPLED':''].filter(Boolean).join(' ');
+ $('hint').textContent='Target: '+(e.elite?'ELITE ':'')+TYPES[k].name+' '+Math.max(0,e.hp)+'/'+e.max+' HP'+(st?' · '+st:'')+' · weak to '+(WEAK[k]||'nothing')+(RESIST[k]?' · resists '+RESIST[k]:'')+(S.shaken>0?' · YOUR AIM IS OFF':'')}
+function drawBattle(){const t=themes[S.theme];
+ for(let y=0;y<H;y+=4){ctx.fillStyle=y<150?shade(t.dark,1.2-y/220):shade(t.floor,.5+(y-150)/160);ctx.fillRect(0,y,W,4)}
+ ctx.fillStyle=shade(t.wall,.35);for(let x=8;x<W;x+=52){ctx.fillRect(x,38,14,112);ctx.fillRect(x-3,38,20,6)}
+ const f=foes(),slot=W/f.length;
+ f.forEach((e,i)=>{const ty=TYPES[e.kind],art=ART[ty.art||e.kind],sz=ty.boss?144:f.length>2?84:108,cx=slot*i+slot/2,top=178-sz,px=sz/12,sel=e===target();
+  ctx.fillStyle='#0007';ctx.fillRect(cx-sz*.4,176,sz*.8,5);
+  art.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='.')return;ctx.fillStyle=ty.col[ch]||ty.col.a;ctx.fillRect(Math.floor(cx-sz/2+c*px),Math.floor(top+r*px),Math.ceil(px),Math.ceil(px))}));
+  });retro();
+ f.forEach((e,i)=>{const ty=TYPES[e.kind],sz=ty.boss?144:f.length>2?84:108,cx=slot*i+slot/2,sel=e===target();
+  text((e.elite?'ELITE ':'')+ty.name,cx,194,sel?'#ffffff':e.elite?'#ffd36e':'#bca9d8',15);ctx.fillStyle='#080610';ctx.fillRect(cx-39,199,78,7);ctx.fillStyle=e.elite?'#ffd36e':'#ff5577';ctx.fillRect(cx-38,200,76*Math.max(0,e.hp/e.max),5);
+  const warn=e.intent==='heavy'||e.intent==='charge'||e.intent==='roar';text('Next: '+INTENT[e.intent],cx,219,warn?'#ff7777':'#ffd36e',14);
+  const st=[e.burn?'BURN':'',e.stun?'STUN':'',e.charge?'CHARGED':'',e.daze?'DAZE':'',e.blind?'BLIND':'',e.maim?'MAIMED':'',e.expose?'EXPOSED':'',e.cripple?'CRIPPLED':''].filter(Boolean).join(' ');if(st)text(st,cx,233,'#7de8ff',13);
+  if(sel){ctx.fillStyle=t.accent;ctx.fillRect(cx-5,26,10,3);ctx.fillRect(cx-3,29,6,3);ctx.fillRect(cx-1,32,2,3)}});
+ text('ROUND '+S.battle.round+(S.guarding?' · '+(S.guardMode==='ward'?'WARD':'BRACE'):'')+(S.haste>0?' · HASTE':''),W/2,16,t.accent,16)}
+/* ---------- exploration actions ---------- */
+const playing=()=>S&&!S.over&&$('modal').classList.contains('hidden');
+const exploring=()=>playing()&&!S.battle;
+const ahead=(n=1)=>[S.px+DIRS[S.dir][0]*n,S.py+DIRS[S.dir][1]*n];
+function move(step){if(!exploring())return;const nx=S.px+DIRS[S.dir][0]*step,ny=S.py+DIRS[S.dir][1]*step,e=enemyAt(nx,ny);
+ if(e){startBattle(e);return}
+ if(cell(nx,ny)){log('Stone. No passage.');beep(70);return}
+ S.px=nx;S.py=ny;reveal();beep(110,.03,'triangle');
+ const k=nx+','+ny,i=S.traps.indexOf(k);
+ if(i>=0){S.traps.splice(i,1);let d=4+S.floor;if(has('boots'))d=Math.ceil(d*.35);log('A floor trap fires! '+d+' damage.'+(has('boots')?' (Riot Boots absorbed most of it.)':''),'bad');damage(d)}
+ const o=objAt(nx,ny);if(o)log('You stand on: '+o.type.toUpperCase()+'. Press E.','loot');
+ endTurn()}
+function turn(v){if(!exploring())return;S.dir=(S.dir+v+4)%4;draw()}
+function attack(){if(!exploring())return;const e=enemyAt(...ahead());if(!e){log('You swing at empty air.');beep(90);endTurn();return}startBattle(e);if(S.battle)strike()}
+function wait(){if(!exploring())return;log('You wait.');endTurn()}
+function firebolt(){if(!exploring())return;if(!mySpells().some(k=>k.id==='fire')){log('Warriors do not cast Firebolt.');return}if(S.mp<4){log('Not enough MP.');return}let e=null;for(let n=1;n<=6;n++){const[x,y]=ahead(n);if(cell(x,y))break;e=enemyAt(x,y);if(e)break}
+ if(!e){log('No target in your line of sight.');return}startBattle(e);if(S.battle){log('Opening spell!','good');useSpell(spell('fire'))}}
+function mend(){if(exploring())useSpell(spell('mend'))}
+function interact(){if(!exploring())return;
+ const o=objAt(S.px,S.py)||objAt(...ahead());
+ if(!o){log(enemyAt(...ahead())?'It does not want to talk.':'Nothing to interact with here.');return}
+ if(o.type==='chest'){S.objects.splice(S.objects.indexOf(o),1);openChest();if(!S.battle)endTurn()}
+ else if(o.type==='shrine')shop();
+ else if(o.type==='sysop')sysop();
+ else if(o.type==='stairs'){if(S.enemies.some(e=>TYPES[e.kind].boss)){log('The exit is locked while the boss process runs.','bad');beep(90)}else{S.floor++;descend()}}
+ else if(o.type==='unknown'){if(S.floor>=FINAL)log('The door hums: "NO MORE BUILDS." It stays shut.','magic');else unknownDoor()}
+ else log('It ignores you.')}
+function descend(){log('You descend.');makeFloor();save();draw();nagMaybe()}
+const NAGS={3:'This game is free. The author accepts payment in stamped envelopes, blank floppies, and honest rumors about floor 9.',6:'Registered users receive: a warm feeling, a spot in the HALL OF SCARS, and no additional features whatsoever.',9:'FINAL NOTICE. One floor remains. The author is legally required to remind you that dying now is entirely on you.'};
+function nagMaybe(){const n=NAGS[S.floor];if(n&&!S.nags.includes(S.floor)){S.nags.push(S.floor);save();draw();openModal('<h2>~ SHAREWARE NAG SCREEN ~</h2><p>'+n+'</p><p class="small">This notice is impossible to dismiss forever. Sorry.</p>',[['CONTINUE ANYWAY',closeModal]])}}
+function openChest(){const r=Math.random();beep(580,.15);
+ if(Math.random()<.07+lukTotal()*.004){giveRelic();return}
+ if(r<.22)stash(rollGear('weapon',S.floor));
+ else if(r<.42)stash(rollGear('armor',S.floor));
+ else if(r<.62){S.potions++;log('Found a healing potion.','loot')}
+ else if(r<.74){S.ethers++;log('Found an ether.','loot')}
+ else if(r<.86){const g=20+roll(25)+S.floor*4;S.gold+=g;log('Found '+g+' gold.','loot')}
+ else if(r<.92){S.stims++;log('Found a stim shot.','loot')}
+ else{const[x,y]=[S.px,S.py],spot=DIRS.map(([a,b])=>({x:x+a,y:y+b})).find(p=>!cell(p.x,p.y)&&!enemyAt(p.x,p.y));if(spot){spawn('scrapper',spot);const amb=S.enemies.at(-1);amb.awake=true;S.dir=DIRS.findIndex(([a,b])=>x+a===spot.x&&y+b===spot.y);log('AMBUSH! A Scrapper leaps out.','bad');startBattle(amb)}else log('The chest is empty.')}}
+function unknownDoor(){log('GENERATION TYPE: UNDEFINED. Proceeding anyway.','magic');const r=roll(5);S.floor=Math.min(FINAL,S.floor+1);S.seed=(S.seed+S.floor*104729)%9999999;S.shift+=2;makeFloor();
+ if(r===0){S.gold+=100;log('Memory leak: 100 gold spills out.','loot')}
+ else if(r===1){S.maxhp+=10;S.hp+=10;log('Your maximum HP was patched: +10.','good')}
+ else if(r===2){S.base+=2;S.maxhp=Math.max(20,S.maxhp-6);S.hp=Math.min(S.hp,S.maxhp);log('Corrupted upgrade: ATK +2, max HP -6.','magic')}
+ else if(r===3){S.enemies.forEach(e=>e.awake=true);S.potions+=2;log('Alarm raised: all enemies hunt you. +2 potions.','bad')}
+ else{S.objects.filter(o=>o.type!=='chest').forEach(o=>S.seen[o.x+','+o.y]=1);for(let y=0;y<N;y++)for(let x=0;x<N;x++)S.seen[x+','+y]=1;log('Debug mode: the whole map is visible.','good')}
+ save();draw();nagMaybe()}
+
+/* ---------- exploration enemy turn ---------- */
+function advanceEnemies(){const d=bfs(S.px,S.py);let attacker=null;
+ for(const e of S.enemies){const t=TYPES[e.kind];e.tick++;
+  if(e.stun){e.stun--;continue}
+  if(e.cripple>0){e.cripple--;continue}
+  const steps=d[e.y][e.x];
+  if(!e.awake&&steps<=5){e.awake=true;if(steps>1)log('You hear a '+t.name+' stir.')}
+  if(!e.awake)continue;
+  if(steps===1){attacker=attacker||e;continue}
+  const laps=t.fast?2:1;
+  for(let L=0;L<laps;L++){const dd=bfs(S.px,S.py),st=dd[e.y][e.x];
+   if(st<=1){attacker=attacker||e;break}
+   if((t.slow&&e.tick%2)||(t.boss&&e.tick%3===0)||e.tick%5===0)break;
+   const next=DIRS.map(([a,b])=>({x:e.x+a,y:e.y+b})).find(p=>!cell(p.x,p.y)&&dd[p.y][p.x]>0&&dd[p.y][p.x]<st&&!enemyAt(p.x,p.y));
+   if(next){e.x=next.x;e.y=next.y}else break}}
+ return attacker}
+function damage(d){S.hp-=d;flash={c:'255,30,60',t:performance.now()};beep(65,.15,'sawtooth');canvas.classList.remove('shake');void canvas.offsetWidth;canvas.classList.add('shake')}
+function endTurn(){if(S.over){draw();return}
+ if(S.poison&&S.hp>0){S.poison--;S.hp-=2;log('Poison: 2 damage.','bad')}
+ S.turns++;tickBuffs();if(S.turns%6===0)S.mp=Math.min(S.maxmp,S.mp+1);
+ if(S.hp<=0){finish(false);draw();return}
+ const attacker=advanceEnemies();
+ if(attacker){const behind=(attacker.x-S.px)*DIRS[S.dir][0]+(attacker.y-S.py)*DIRS[S.dir][1]<0;startBattle(attacker,behind);return}
+ save();draw()}
+
+/* ---------- modals, save ---------- */
+function openModal(html,buttons){const m=$('modalBody');m.innerHTML=html;const box=document.createElement('div');box.className='choices';for(const[label,fn,off]of buttons){const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=fn;box.appendChild(b)}m.appendChild(box);$('modal').classList.remove('hidden')}
+function closeModal(){$('modal').classList.add('hidden');draw()}
+function shop(){const p=25+S.floor*3,up=60+S.upgrades*45;const buy=(cost,fn)=>()=>{S.gold-=cost;fn();beep(700,.1);save();draw();shop()};
+ openModal('<h2>VENDOR.SYS</h2><p>A shrine with a price list taped to it. The handwriting gets worse every floor. Limbs do not grow back down here — aim well and pay cash. You carry <b>'+S.gold+'</b> gold.</p>',[
+  ['Healing potion — '+p+'g',buy(p,()=>S.potions++),S.gold<p],
+  ['Ether — '+p+'g',buy(p,()=>S.ethers++),S.gold<p],
+  ['Ration (for resting) — 18g',buy(18,()=>S.rations++),S.gold<18],
+  ['Elixir — ATK +3, 10 turns — 30g',buy(30,()=>S.elixirs++),S.gold<30],
+  ['Stoneskin — DEF +3, 10 turns — 30g',buy(30,()=>S.stones++),S.gold<30],
+  ['Stim shot — HASTE 3 rounds — 35g',buy(35,()=>S.stims++),S.gold<35],
+  ['Sharpen weapon (ATK +1) — '+up+'g',buy(up,()=>{S.base++;S.upgrades++}),S.gold<up],
+  ['Reinforce armor (DEF +1) — '+up+'g',buy(up,()=>{S.defBase++;S.upgrades++}),S.gold<up],
+  ['MYSTERY DISK — 55g · no refunds',()=>mystery(),S.gold<55],
+  ['Leave [Esc]',closeModal]])}
+function mystery(){S.gold-=55;beep(500,.15);const r=Math.random();
+ if(r<.35){const g=25+roll(60);S.gold+=g;log('The disk was a wallet: +'+g+' gold.','loot')}
+ else if(r<.55){S.potions++;S.ethers++;S.rations++;S.stims++;log('The disk unpacks: potion, ether, ration, stim.','loot')}
+ else if(r<.72){stash(rollGear(Math.random()<.5?'weapon':'armor',S.floor+1))}
+ else if(r<.85){closeModal();const spot=DIRS.map(([a,b])=>({x:S.px+a,y:S.py+b})).find(p=>!cell(p.x,p.y)&&!enemyAt(p.x,p.y));
+  if(spot){spawn('scrapper',spot);const amb=S.enemies.at(-1);amb.awake=true;log('TROJAN. Something was on the disk.','bad');startBattle(amb)}else{S.gold+=40;log('The disk self-deletes. +40 gold consolation.','loot')}
+  save();draw();return}
+ else if(r<.93){S.ethers+=2;log('Two ethers fall out. Nice.','loot')}
+ else giveRelic();
+ save();draw();shop()}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(!s||!s.map||s.over)return null;
+ s.stims=s.stims||0;s.shaken=s.shaken||0;s.silence=s.silence||0;s.haste=s.haste||0;s.guardMode=null;s.spd=s.spd||5;
+ (s.enemies||[]).forEach(e=>{if(PARTS[e.kind]&&!e.parts)e.parts=PARTS[e.kind].map(([n,mult,hit,need,eff,cover])=>({n,mult,hit,need,eff,cover,dmg:0,gone:false}));
+  e.daze=e.daze||0;e.cripple=e.cripple||0;e.blind=e.blind||0;if(e.noPatch===undefined)e.noPatch=false;if(!e.maim)e.maim=false;if(!e.expose)e.expose=false});
+ return s}catch(e){return null}}
+function recordScore(won){try{const a=JSON.parse(localStorage.getItem(SCORES))||[];a.push({cls:S.rank||CLASSES[S.cls].name,floor:S.floor,lv:S.level,kills:S.kills,gold:S.gold,won:won?1:0});a.sort((x,y)=>(y.won-x.won)||(y.floor-x.floor)||(y.lv-x.lv)||(y.gold-x.gold));localStorage.setItem(SCORES,JSON.stringify(a.slice(0,8)))}catch(e){}}
+function scoreTable(){let a=[];try{a=JSON.parse(localStorage.getItem(SCORES))||[]}catch(e){}
+ if(!a.length)return '<p>Empty. The hall waits for its first scar.</p>';
+ return '<div class="sheet">'+a.map((s,i)=>'<span>#'+(i+1)+' '+(s.won?'WINNER ':'')+s.cls+'</span><span>FL'+s.floor+' · LV'+s.lv+' · '+s.kills+' kills</span>').join('')+'</div>'}
+function finish(won){S.over=true;recordScore(won);try{localStorage.removeItem(SAVE)}catch(e){}beep(won?880:50,.6);
+ openModal('<h2>'+(won?'PROGRAM TERMINATED':'YOU HAVE FALLEN')+'</h2><p>'+(won?'The Compiler is deleted. You walk out of the executable. Somewhere, a BBS plays a victory MIDI.':'The dungeon keeps what it finds. It always does.')+'</p><p>Floor '+S.floor+' · Level '+S.level+' · '+S.kills+' kills · '+S.turns+' turns<br>Starting seed: '+S.start+'<br>Your run is carved into the HALL OF SCARS.</p>',[
+  ['Retry the same seed',()=>pickClass(S.start)],['Random new seed',()=>pickClass(1+roll(9999998))]])}
+function newGame(seed,cls){seed=Number(seed)>0?Math.floor(Number(seed))%9999999:839204;$('seedInput').value=seed;const c=CLASSES[cls];
+ S={...hero(cls),seed,start:seed};inMenu=false;
+ $('log').innerHTML='';$('modal').classList.add('hidden');showMap=false;menu='main';makeFloor();log(c.story,'loot');log('Floor '+FINAL+' holds the source.','good');log('Tip: elites and chests drop spare gear. Press C to equip it.','magic');log('Tip: AIM at body parts — maimed arms hit softer, crippled legs stop the chase.','magic');save();draw()}
+function hero(cls){const c=CLASSES[cls];return{cls,floor:1,hp:c.hp,maxhp:c.hp,mp:c.mp,maxmp:c.mp,gold:0,potions:2,ethers:1,rations:2,elixirs:0,stones:0,stims:0,base:c.base,defBase:c.def,int:c.int,vit:c.vit,luk:c.luk,spd:c.spd||5,shaken:0,silence:0,haste:0,guardMode:null,pts:0,weapon:{...c.weapon},armor:{...c.armor},bag:{weapon:null,armor:null},buffs:{atk:{v:0,t:0},def:{v:0,t:0}},rank:null,nags:[],relics:[],book:{},quest:null,level:1,xp:0,kills:0,turns:0,poison:0,guarding:false,upgrades:0,shift:0,over:false,uid:0,focus:0,battle:null}}
+function pickClass(seed){inMenu=true;openModal('<h2>CHOOSE YOUR CLASS</h2><p>This decides your stats, skills, spells and mid-game promotion.</p>',[...Object.entries(CLASSES).map(([k,c])=>[c.name+' — '+c.blurb+' (HP '+c.hp+' · MP '+c.mp+')',()=>newGame(seed,k)]),['Back',title]])}
+const STATS=[['STRENGTH','attack +1',()=>S.base++,()=>S.base],['INTELLECT','spells +1, MP +2, RES',()=>{S.int++;S.maxmp+=2;S.mp+=2},()=>S.int],['VITALITY','HP +4, DEF every 3rd',()=>{S.vit++;S.maxhp+=4;S.hp+=4;if(S.vit%3===0)S.defBase++},()=>S.vit],['AGILITY','dodge, SPD, aim',()=>S.spd++,()=>S.spd],['LUCK','crit, gold, escape',()=>S.luk++,()=>S.luk]];
+function sheet(){if(!S||S.over||S.battle)return;const rel=S.relics.map(r=>RELICS[r][0]+' — '+RELICS[r][1]).join('<br>')||'none yet';
+ const book=Object.entries(S.book).map(([k,n])=>TYPES[k].name+' ×'+n+' (weak: '+WEAK[k]+')').join('<br>')||'nothing slain yet';
+ const q=S.quest?(S.quest.done?'Complete: return to the Sysop':'Kill '+S.quest.need+' ('+S.quest.have+' done)'):'none';
+ const bf=['atk','def'].map(k=>{const b=S.buffs[k];return b.t>0?k.toUpperCase()+' +'+b.v+' ('+b.t+' turns)':''}).filter(Boolean).join(' · ')||'none';
+ const gear=slot=>{const it=S[slot];return it.name+' ('+(slot==='weapon'?'ATK '+it.atk:'DEF '+it.def)+modsTxt(it)+')'};
+ const bagBtns=[];
+ ['weapon','armor'].forEach(slot=>{const it=S.bag[slot];if(!it)return;const sell=gearScore(it)*6;
+  bagBtns.push(['EQUIP '+it.name,()=>{S.bag[slot]=S[slot];S[slot]=it;log('Equipped '+it.name+'.','good');save();draw();sheet()}]);
+  bagBtns.push(['SELL '+it.name+' (+'+sell+'g)',()=>{S.gold+=sell;S.bag[slot]=null;log('Sold '+it.name+' for '+sell+' gold.','loot');save();draw();sheet()}])});
+ openModal('<h2>'+(S.rank||CLASSES[S.cls].name)+' · LV '+S.level+'</h2><p>HP '+S.hp+'/'+S.maxhp+' · MP '+S.mp+'/'+S.maxmp+' · ATK '+attackPower()+' · DEF '+defense()+' · RES '+resTotal()+' · SPD '+spdTotal()+' · LUK '+lukTotal()+'<br>Weapon: '+gear('weapon')+'<br>Armor: '+gear('armor')+'<br>Boosts: '+bf+'<br>Unspent points: <b>'+S.pts+'</b></p><h3>BAG</h3><p>'+(S.bag.weapon||S.bag.armor?'Equip or sell below.':'Empty. Elites and chests fill it.')+'</p><h3>RELICS</h3><p>'+rel+'</p><h3>BOUNTY</h3><p>'+q+'</p><h3>BESTIARY</h3><p>'+book+'</p>',
+ [...bagBtns,...STATS.map(([n,d,fn,v])=>['+ '+n+' '+v()+'  ('+d+')',()=>{S.pts--;fn();save();draw();sheet()},!S.pts]),['Close [Esc]',closeModal]])}
+function sysop(){const q=S.quest,line=LORE[(S.floor-1)%LORE.length];let body='<h2>THE OLD SYSOP</h2><p>'+line+'</p>',btn=[];
+ if(!q){const need=Math.min(3,S.enemies.filter(e=>!TYPES[e.kind].boss).length);
+  if(need){body+='<p>"Terminate '+need+' processes on this floor and I will pay."</p>';btn.push(['Accept bounty',()=>{S.quest={need,have:0};log('Bounty accepted: kill '+need+'.','magic');save();closeModal()}])}else body+='<p>"Quiet floor. You have been busy."</p>'}
+ else if(q.done&&!q.paid)btn.push(['Claim reward',()=>{q.paid=true;const g=(40+S.floor*12)*(has('quill')?2:1);S.gold+=g;S.pts+=2;S.potions++;log('Reward: '+g+' gold'+(has('quill')?' (quill doubled)':'')+', 2 stat points, 1 potion.','loot');save();closeModal()}]);
+ else body+='<p>'+(q.paid?'"Our business here is done."':'"Not finished yet: '+q.have+' of '+q.need+'."')+'</p>';
+ openModal(body,[...btn,['Leave [Esc]',closeModal]])}
+
+function title(){const saved=load();inMenu=true;openModal('<h2>DUNGEON.EXE</h2><div class="sub">MORPHIC SOFTWARE · SHAREWARE EDITION · STILL NOT A VIRUS</div><p>Ten generated floors. Duels are read-the-teller affairs: check the foe\'s announced move, AIM at parts (skulls daze, sword-arms maim, legs cripple), hit the weakness, bank FOCUS for skills. Guard splits in two: BRACE fists, WARD hexes. Stims hasten. Elites wear the ring. Loot carries affixes. Promote at level 6.</p><h3>HALL OF SCARS</h3>'+scoreTable(),[
+  ['NEW GAME',()=>pickClass($('seedInput').value)],
+  ['REGISTER (optional)',()=>openModal('<h2>REGISTER</h2><p>Mail a check, a blank floppy, or one (1) rumor about floor 9 to:</p><p>MORPHIC SOFTWARE · PO BOX 8086 · BBS NODE 7</p><p>Benefits: a warm feeling, and this exact screen again.</p>',[['OK',()=>title()]])],
+  ['CONTINUE'+(saved?' — floor '+saved.floor:' (no save)'),()=>{inMenu=false;S=saved;$('seedInput').value=S.start;closeModal();menu='main';draw();log('Session restored.','good')},!saved]])}
+
+/* ---------- rendering ---------- */
+function shade(hex,f){const n=parseInt(hex.slice(1),16);return`rgb(${(n>>16)*f|0},${((n>>8)&255)*f|0},${(n&255)*f|0})`}
+function text(s,x,y,c,size=16){ctx.font=size+"px 'VT323',monospace";ctx.textAlign='center';ctx.fillStyle='#080610';ctx.fillText(s,x+1,y+1);ctx.fillStyle=c;ctx.fillText(s,x,y)}
+const EGA=['000000','0000aa','00aa00','00aaaa','aa0000','aa00aa','aa5500','aaaaaa','555555','5555ff','55ff55','55ffff','ff5555','ff55ff','ffff55','ffffff'].map(h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)));
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],LUT=new Uint8Array(32768);let ega=true;
+for(let i=0;i<32768;i++){const r=(i>>10)*8+4,g=((i>>5)&31)*8+4,b=(i&31)*8+4;let best=0,bd=1e9;EGA.forEach((c,n)=>{const d=2*(r-c[0])**2+4*(g-c[1])**2+3*(b-c[2])**2;if(d<bd){bd=d;best=n}});LUT[i]=best}
+function retro(){if(!ega)return;const img=ctx.getImageData(0,0,W,H),d=img.data,cl=v=>v<0?0:v>255?255:v;for(let i=0,p=0;i<d.length;i+=4,p++){const t=(BAYER[((p/W|0)&3)*4+(p&3)]-7.5)*4,c=EGA[LUT[(cl(d[i]+t)>>3)<<10|(cl(d[i+1]+t)>>3)<<5|cl(d[i+2]+t)>>3]];d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2]}ctx.putImageData(img,0,0)}
+let musicOn=true,step=0;
+const TUNES={walk:[110,0,131,0,165,0,131,0,98,0,123,0,147,0,123,0],fight:[110,110,220,110,131,131,262,131,98,98,196,98,123,147,165,208],boss:[82,165,87,175,82,165,98,196,82,165,87,175,117,110,104,98]};
+function note(f,d,type,vol){const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}
+function tick(){if(!musicOn||!audio||document.hidden||!S||S.over||!$('boot').hidden)return;const f=S.battle?foes():[],tune=TUNES[f.some(e=>TYPES[e.kind].boss)?'boss':S.battle?'fight':'walk'],n=tune[step%16];if(n)note(n,.17,'triangle',.05);
+ if(S.battle){if(step%2===0)note(n*4,.05,'square',.012)}else if(step%32===28)note(n?n*3:440,.5,'square',.01);step++}
+setInterval(tick,180);
+const unlock=()=>{try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}};
+addEventListener('pointerdown',unlock);addEventListener('keydown',unlock);
+function boot(){const lines=['MORPHIC BIOS v2.2  (C) 1994','','640K conventional memory ....... OK','Sound card at A220 I7 D1 ....... OK','Mouse driver MOUSE.COM ........ NOT FOUND (not needed)','EGA planes grafted ............ OK','Patching combat.dll: limb targeting ... OK','Loading GUARD.SYS (brace / ward) ...... OK','Loading HIMEM.SYS .............. OK','Mail check: 2 flames from KRAD . OK','','C:\\> CD GAMES\\DUNGEON','C:\\GAMES\\DUNGEON> DUNGEON.EXE','','Unpacking labyrinth...','','PRESS ANY KEY OR TAP TO CONTINUE'];let i=0;const t=setInterval(()=>{if(i<lines.length)$('bootText').textContent+=lines[i++]+'\n';else clearInterval(t)},170);
+ const done=ev=>{ev.preventDefault();ev.stopImmediatePropagation();clearInterval(t);$('boot').hidden=true;removeEventListener('keydown',done,true)};addEventListener('keydown',done,true);$('boot').onclick=done}
+function draw(){if(!S)return;
+ if(S.battle){drawBattle();effects();ui();return}
+ const t=themes[S.theme],[fx,fy]=DIRS[S.dir],rx0=-fy,ry0=fx,FOV=.72,ox=S.px+.5,oy=S.py+.5;
+ for(let y=0;y<H/2;y+=4){const f=1-y/(H/2);ctx.fillStyle=shade(t.dark,.35+f*.85);ctx.fillRect(0,y,W,4);ctx.fillStyle=shade(t.floor,.25+(1-f)*.9);ctx.fillRect(0,H-y-4,W,4)}
+ for(let sx=0;sx<W;sx++){const cam=2*sx/W-1,rx=fx+rx0*cam*FOV,ry=fy+ry0*cam*FOV,ddx=Math.abs(1/(rx||1e-6)),ddy=Math.abs(1/(ry||1e-6));
+  let mx=S.px,my=S.py,stx=rx<0?-1:1,sty=ry<0?-1:1,ax=.5*ddx,ay=.5*ddy,side=0,dist=20;
+  for(let k=0;k<45;k++){if(ax<ay){dist=ax;ax+=ddx;mx+=stx;side=0}else{dist=ay;ay+=ddy;my+=sty;side=1}if(cell(mx,my))break}
+  dist=Math.max(.1,dist);zbuf[sx]=dist;
+  const lh=H/dist,top=(H-lh)/2,light=Math.max(.14,1-dist/9)*(side?.74:1);
+  let u=side?ox+dist*rx:oy+dist*ry;u-=Math.floor(u);
+  ctx.fillStyle=shade(t.wall,light);ctx.fillRect(sx,top,1,lh);
+  ctx.fillStyle=shade(t.wall,light*.5);
+  for(let r=0;r<4;r++){ctx.fillRect(sx,top+lh*r/4,1,Math.max(1,lh/48));const v=(u*2+(r%2)*.5)%1;if(v<.035)ctx.fillRect(sx,top+lh*r/4,1,lh/4)}}
+ const things=[...S.objects.map(o=>({x:o.x,y:o.y,art:o.type,col:OBJCOL[o.type],size:o.type==='chest'?.75:1})),...S.enemies.map(e=>({x:e.x,y:e.y,art:TYPES[e.kind].art||e.kind,col:TYPES[e.kind].col,size:TYPES[e.kind].boss?1:e.elite?.95:.82,e}))]
+  .map(o=>{const dx=o.x-S.px,dy=o.y-S.py;return{...o,depth:dx*fx+dy*fy,lat:dx*rx0+dy*ry0}}).filter(o=>o.depth>0).sort((a,b)=>b.depth-a.depth);
+ for(const o of things){const full=H/o.depth,sz=full*o.size,cx=W/2*(1+o.lat/(o.depth*FOV)),left=cx-sz/2,top=H/2+full/2-sz,px=sz/12,light=Math.max(.35,1-o.depth/10);
+  for(let c=0;c<12;c++){const x0=Math.max(0,Math.floor(left+c*px)),x1=Math.min(W,Math.floor(left+(c+1)*px));
+   for(let x=x0;x<x1;x++){if(o.depth-.2>zbuf[x])continue;for(let r=0;r<12;r++){const ch=ART[o.art][r][c];if(ch==='.')continue;ctx.fillStyle=shade(o.col[ch]||o.col.a,light);ctx.fillRect(x,Math.floor(top+r*px),1,Math.ceil(px))}}}}
+ retro();
+ const front=enemyAt(...ahead());
+ if(front){const ty=TYPES[front.kind];text((front.elite?'ELITE ':'')+ty.name.toUpperCase(),W/2,18,'#ff9999',18);ctx.fillStyle='#080610';ctx.fillRect(79,23,162,8);ctx.fillStyle=front.elite?'#ffd36e':'#ff5577';ctx.fillRect(80,24,160*Math.max(0,front.hp/front.max),6)}
+ else{const o=objAt(S.px,S.py)||objAt(...ahead());if(o)text('[E] '+({stairs:'STAIRS DOWN',unknown:'UNKNOWN DOOR',chest:'CHEST',shrine:'VENDOR SHRINE',sysop:'THE OLD SYSOP'})[o.type],W/2,22,t.accent,18)}
+ ctx.fillStyle=t.accent;ctx.fillRect(158,119,4,1);ctx.fillRect(159,118,1,3);
+ effects();
+ if(showMap)drawMap();else radar();
+ ui()}
+function effects(){const now=performance.now(),f_=foes();floaters=floaters.filter(f=>now-f.t<900);floaters.forEach(f=>{const i=f_.findIndex(e=>e.id===f.x);const x=i<0?W/2:W/f_.length*(i+.5);text(f.text,x,100-(now-f.t)/22,f.c,28)});
+ if(flash){const a=1-(now-flash.t)/300;if(a>0){ctx.fillStyle=`rgba(${flash.c},${a*.4})`;ctx.fillRect(0,0,W,H)}else flash=null}
+ if(S.hp<S.maxhp*.25&&!S.over){ctx.strokeStyle='#ff3355aa';ctx.lineWidth=6;ctx.strokeRect(0,0,W,H)}}
+function radar(){const near=S.enemies.map(e=>({e,n:Math.abs(e.x-S.px)+Math.abs(e.y-S.py)})).filter(v=>v.e.awake&&v.n<=6);
+ text(['N','E','S','W'][S.dir],300,228,'#e7ddff',18);
+ if(near.length){const v=near.sort((a,b)=>a.n-b.n)[0],dx=v.e.x-S.px,dy=v.e.y-S.py,[fx,fy]=DIRS[S.dir],f=dx*fx+dy*fy,r=dx*-fy+dy*fx,where=Math.abs(f)>=Math.abs(r)?(f>0?'AHEAD':'BEHIND'):(r>0?'RIGHT':'LEFT');text('THREAT '+where,60,228,'#ff9999',17)}}
+function drawMap(){const s=9,ox=(W-N*s)/2,oy=(H-N*s)/2;ctx.fillStyle='#080610ee';ctx.fillRect(ox-6,oy-6,N*s+12,N*s+12);
+ const dot=(x,y,c)=>{ctx.fillStyle=c;ctx.fillRect(ox+x*s,oy+y*s,s-1,s-1)};
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(S.seen[x+','+y]&&!cell(x,y))dot(x,y,'#5d4d7c');
+ S.objects.forEach(o=>{if(S.seen[o.x+','+o.y])dot(o.x,o.y,{stairs:'#ffd36e',unknown:'#ff73dc',chest:'#c98a4b',shrine:'#7de8ff',sysop:'#55ff55'}[o.type])});
+ S.enemies.forEach(e=>{if(S.seen[e.x+','+e.y])dot(e.x,e.y,e.elite?'#ffaa00':'#ff4455')});
+ dot(S.px,S.py,'#a8ff9a');const[fx,fy]=DIRS[S.dir];ctx.fillStyle='#fff';ctx.fillRect(ox+S.px*s+3+fx*5,oy+S.py*s+3+fy*5,2,2)}
+function ui(){battleMenu();$('fire').disabled=S.cls==='warrior';const bar=(id,v,m,label)=>{$(id).textContent=label+' '+Math.max(0,v)+' / '+m;$(id+'Bar').style.width=Math.max(0,Math.min(100,v/m*100))+'%'};
+ bar('hp',S.hp,S.maxhp,S.poison?'HP (POISON)':'HP');bar('mp',S.mp,S.maxmp,'MP');bar('xp',S.xp,S.level*22,'XP');
+ $('lvl').textContent=S.level;$('atk').textContent=attackPower();$('def').textContent=defense();$('res').textContent=resTotal();$('spd').textContent=spdTotal();$('gold').textContent=S.gold;$('focus').textContent=(S.focus||0)+'%';
+ const pst=[S.poison?'POISON ('+S.poison+')':'',S.shaken?'AIM -15% ('+S.shaken+')':'',S.silence?'SILENCED':'',S.haste?'HASTE ('+S.haste+')':'',S.buffs.atk.t?'ATK+'+S.buffs.atk.v+' ('+S.buffs.atk.t+')':'',S.buffs.def.t?'DEF+'+S.buffs.def.v+' ('+S.buffs.def.t+')':''].filter(Boolean).join(' · ');
+ $('pstat').textContent=pst||'condition: fine';
+ $('inventory').textContent='';[(S.rank||CLASSES[S.cls].name)+' LV'+S.level+(S.pts?' · '+S.pts+' PTS!':''),S.weapon.name+modsTxt(S.weapon),S.armor.name+modsTxt(S.armor),'Bag: '+((S.bag.weapon||S.bag.armor)?[S.bag.weapon&&S.bag.weapon.name,S.bag.armor&&S.bag.armor.name].filter(Boolean).join(' / '):'empty'),'Pot ×'+S.potions+' · Eth ×'+S.ethers+' · Elx ×'+S.elixirs+' · Sto ×'+S.stones+' · Rat ×'+S.rations+' · Stim ×'+S.stims,'Relics ×'+S.relics.length].forEach(v=>{const d=document.createElement('div');d.textContent=v;$('inventory').appendChild(d)});
+ $('sheetBtn').textContent=S.pts?'LEVEL UP! SPEND '+S.pts+' POINTS [C]':'CHARACTER [C]';$('floorLabel').textContent='FLOOR '+String(S.floor).padStart(2,'0')+' / '+FINAL;$('seedLabel').textContent='SEED '+S.seed;$('themeLabel').textContent=themes[S.theme].name}
+function animate(){if(S&&(flash||floaters.length))draw();requestAnimationFrame(animate)}
+
+/* ---------- input ---------- */
+$('sheetBtn').onclick=()=>{$('sheetBtn').blur();if(exploring())sheet()};
+$('music').onclick=()=>{musicOn=!musicOn;$('music').textContent='MUSIC: '+(musicOn?'ON':'OFF');$('music').blur()};
+$('gfx').onclick=()=>{ega=!ega;$('gfx').textContent='GFX: '+(ega?'EGA':'VGA');$('gfx').blur();draw()};
+$('crt').onclick=()=>{const on=document.body.classList.toggle('crt');$('crt').textContent='CRT: '+(on?'ON':'OFF');$('crt').blur()};
+const toggleMap=()=>{if(!exploring())return;showMap=!showMap;draw()};
+const acts={forward:()=>move(1),back:()=>move(-1),left:()=>turn(-1),right:()=>turn(1)};
+document.querySelectorAll('[data-act]').forEach(b=>b.onclick=acts[b.dataset.act]);
+Object.entries({attack,fire:firebolt,mend,interact,potion:usePotion,ether:useEther,elixir:useElixir,stone:useStone,stim:useStim,restBtn:rest,mapBtn:toggleMap,waitBtn:wait}).forEach(([id,fn])=>$(id).onclick=()=>{fn();$(id).blur()});
+const keys={w:acts.forward,arrowup:acts.forward,s:acts.back,arrowdown:acts.back,a:acts.left,arrowleft:acts.left,d:acts.right,arrowright:acts.right,' ':attack,f:firebolt,h:mend,e:interact,p:usePotion,o:useEther,x:useElixir,k:useStone,j:useStim,r:rest,m:toggleMap,q:wait,c:sheet};
+document.addEventListener('keydown',e=>{if(document.activeElement.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(k==='escape'&&S&&!S.over&&!$('modal').classList.contains('hidden')){if(inMenu){title();return}closeModal();return}
+ if(!playing())return;
+ if(S.battle){if(k===' '||k.startsWith('arrow'))e.preventDefault();
+  if(k==='arrowleft'||k==='a')cycle(-1);else if(k==='arrowright'||k==='d'||k==='tab'){e.preventDefault();cycle(1)}
+  else if(k==='escape')go('main');else if(k===' '){if(!e.repeat)strike()}
+  else if(k>='1'&&k<='9'&&options[k-1]&&!options[k-1][3]&&!e.repeat)options[k-1][2]();return}
+ if(keys[k]){e.preventDefault();keys[k]()}});
+canvas.addEventListener('click',ev=>{if(!inFight())return;const f=foes(),r=canvas.getBoundingClientRect(),i=Math.min(f.length-1,Math.floor((ev.clientX-r.left)/r.width*f.length));S.battle.sel=f[i].id;draw()});
+$('newSeed').onclick=()=>{$('newSeed').blur();pickClass($('seedInput').value)};
+$('seedInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.target.blur();pickClass(e.target.value)}});
+$('copySeed').onclick=()=>{if(!S)return;navigator.clipboard?.writeText(String(S.start)).catch(()=>{});log('Starting seed: '+S.start)};
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent='SFX: '+(muted?'OFF':'ON');$('sound').blur()};
+/* background preview, boot sequence */
+S={...hero('warrior'),seed:839204,start:839204};makeFloor();draw();$('log').innerHTML='';title();animate();boot();
+})();
+</script>
+</body>
+</html>
